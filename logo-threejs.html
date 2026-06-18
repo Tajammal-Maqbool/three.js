@@ -16,13 +16,53 @@
 </head>
 <body>
 <div id="info">drag to orbit · scroll to zoom</div>
+<div id="err"></div>
+<style>
+  #err {
+    position: fixed; inset: 0; display: none; z-index: 100;
+    padding: 28px; box-sizing: border-box;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 13px; line-height: 1.6; color: #ff9a8a;
+    background: #000; white-space: pre-wrap; overflow: auto;
+  }
+</style>
 
-<!-- Import map for three.js core + addons -->
+<!-- Surface any load/runtime error on-screen instead of a silent black page -->
+<script>
+  function showError(msg) {
+    var el = document.getElementById('err');
+    el.style.display = 'block';
+    el.textContent =
+      'Could not start the 3D logo.\n\n' + msg +
+      '\n\nMost likely cause: this page needs internet access the first time it' +
+      '\nopens, to download three.js from the CDN. If you are offline or behind a' +
+      '\nfirewall/proxy that blocks cdn.jsdelivr.net, the libraries cannot load.' +
+      '\n\nFixes:\n' +
+      '  • Open the file while connected to the internet, or\n' +
+      '  • Serve it from a local web server, or\n' +
+      '  • Ask me for a fully offline (self-contained) build.';
+  }
+  window.addEventListener('error', function (e) {
+    showError((e.message || 'Script error') + (e.filename ? '\n  at ' + e.filename : ''));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason; showError('Unhandled promise rejection:\n  ' + (r && r.message ? r.message : r));
+  });
+  // Watchdog: if nothing rendered after 6s, assume the CDN never loaded.
+  window.__rendered = false;
+  setTimeout(function () {
+    if (!window.__rendered && document.getElementById('err').style.display !== 'block') {
+      showError('Timed out waiting for three.js to load from the CDN.');
+    }
+  }, 6000);
+</script>
+
+<!-- Import map for three.js core + addons (jsdelivr is reliable + CORS-friendly) -->
 <script type="importmap">
 {
   "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
   }
 }
 </script>
@@ -279,6 +319,7 @@ function animate() {
   requestAnimationFrame(animate);
   controls.update();
   composer.render();
+  window.__rendered = true; // tell the watchdog we are alive
 }
 animate();
 </script>
